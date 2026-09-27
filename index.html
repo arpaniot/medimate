@@ -280,14 +280,14 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-base font-bold text-gray-800 mb-1">Dosage</label>
+                <label class="block text-base font-bold text-gray-800 mb-1">Daily Dose</label>
                 <input type="text" id="med-dosage" required placeholder="e.g. 1 Tablet / 500mg" 
                        class="w-full p-4 border-2 border-blue-200 rounded-2xl focus:border-blue-600 focus:outline-none text-lg">
               </div>
 
               <div>
                 <label class="block text-base font-bold text-gray-800 mb-1">Times Daily</label>
-                <select id="med-frequency" class="w-full p-4 border-2 border-blue-200 rounded-2xl focus:border-blue-600 focus:outline-none text-lg bg-white">
+                <select id="med-frequency" onchange="renderTimeInputs()" class="w-full p-4 border-2 border-blue-200 rounded-2xl focus:border-blue-600 focus:outline-none text-lg bg-white">
                   <option value="1">1 Time / Day</option>
                   <option value="2">2 Times / Day</option>
                   <option value="3">3 Times / Day</option>
@@ -296,13 +296,11 @@
               </div>
             </div>
 
-            <!-- DURATION / NUMBER OF DAYS SELECTOR -->
             <div>
               <label class="block text-base font-bold text-gray-800 mb-1">
-                <i class="fa-solid fa-calendar-week text-blue-600"></i> Duration / Period
+                <i class="fa-solid fa-calendar-days text-blue-600"></i> Duration (Days)
               </label>
-              <select id="med-duration" class="w-full p-4 border-2 border-blue-200 rounded-2xl focus:border-blue-600 focus:outline-none text-lg bg-white font-medium">
-                <option value="life">Entire Life (Continuous Reminders)</option>
+              <select id="med-duration" class="w-full p-4 border-2 border-blue-200 rounded-2xl focus:border-blue-600 focus:outline-none text-lg bg-white font-semibold">
                 <option value="1">1 Day</option>
                 <option value="2">2 Days</option>
                 <option value="3">3 Days</option>
@@ -313,13 +311,12 @@
                 <option value="8">8 Days</option>
                 <option value="9">9 Days</option>
                 <option value="10">10 Days</option>
+                <option value="entire_life">Entire Life (Ongoing Reminders)</option>
               </select>
             </div>
 
-            <div>
-              <label class="block text-base font-bold text-gray-800 mb-1">Scheduled Time</label>
-              <input type="time" id="med-time" required 
-                     class="w-full p-4 border-2 border-blue-200 rounded-2xl focus:border-blue-600 focus:outline-none text-xl">
+            <div id="scheduled-times-container">
+              <!-- Dynamically generated time pickers matching frequency -->
             </div>
 
             <div>
@@ -455,6 +452,7 @@
 
       checkUserStatus();
       updateClock();
+      renderTimeInputs();
       setInterval(updateClock, 1000);
       setInterval(checkAlarmSchedule, 10000);
 
@@ -472,6 +470,28 @@
         });
       }
     });
+
+    function renderTimeInputs() {
+      const frequency = parseInt(document.getElementById('med-frequency').value, 10) || 1;
+      const container = document.getElementById('scheduled-times-container');
+      let html = '';
+
+      for (let i = 1; i <= frequency; i++) {
+        let defaultTime = "08:00";
+        if (i === 2) defaultTime = "14:00";
+        if (i === 3) defaultTime = "20:00";
+        if (i === 4) defaultTime = "22:00";
+
+        html += '<div class="mb-2">' +
+                  '<label class="block text-base font-bold text-gray-800 mb-1">' +
+                    '<i class="fa-regular fa-clock text-blue-600"></i> Scheduled Time #' + i +
+                  '</label>' +
+                  '<input type="time" class="med-time-input w-full p-4 border-2 border-blue-200 rounded-2xl focus:border-blue-600 focus:outline-none text-xl bg-white" required value="' + defaultTime + '">' +
+                '</div>';
+      }
+
+      container.innerHTML = html;
+    }
 
     function checkUserStatus() {
       const onboardingScreen = document.getElementById('onboarding-screen');
@@ -711,19 +731,22 @@
       const dosage = document.getElementById('med-dosage').value.trim();
       const frequency = document.getElementById('med-frequency').value;
       const duration = document.getElementById('med-duration').value;
-      const time = document.getElementById('med-time').value;
       const food = document.getElementById('med-food').value;
 
-      const startDate = new Date().toISOString().split('T')[0];
+      const timeInputs = document.querySelectorAll('.med-time-input');
+      const times = [];
+      timeInputs.forEach(function(input) {
+        if (input.value) times.push(input.value);
+      });
 
       const newMed = {
         id: Date.now(),
         name: name,
         dosage: dosage,
         frequency: frequency,
-        duration: duration, // "life" or "1" to "10"
-        startDate: startDate,
-        time: time,
+        duration: duration,
+        startDate: new Date().toISOString().split('T')[0],
+        times: times,
         food: food,
         takenToday: false
       };
@@ -732,25 +755,10 @@
       saveAndRefresh();
 
       document.getElementById('med-form').reset();
+      renderTimeInputs();
       document.getElementById('search-preview-box').style.display = 'none';
-      
-      const durationMsg = duration === 'life' ? "for entire life" : "for " + duration + " day(s)";
-      speakText("Added " + name + " to your schedule " + durationMsg + ".");
+      speakText("Added " + name + " to your MediMate schedule.");
       return false;
-    }
-
-    function getDaysRemaining(med) {
-      if (med.duration === 'life') return Infinity;
-      const totalDays = parseInt(med.duration, 10);
-      const start = new Date(med.startDate);
-      const today = new Date();
-      start.setHours(0,0,0,0);
-      today.setHours(0,0,0,0);
-      
-      const diffTime = today - start;
-      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-      const remaining = totalDays - diffDays;
-      return remaining;
     }
 
     function toggleTaken(id) {
@@ -783,6 +791,13 @@
       renderKnowledgeBase();
     }
 
+    function getDurationBadgeText(med) {
+      if (med.duration === 'entire_life') return 'Entire Life';
+      const days = parseInt(med.duration, 10);
+      if (!days) return 'Custom Duration';
+      return days + (days === 1 ? ' Day Course' : ' Days Course');
+    }
+
     function renderSchedule() {
       const listContainer = document.getElementById('med-list');
 
@@ -801,42 +816,27 @@
         const shortSide = info.sideEffects.length > 70 ? info.sideEffects.substring(0, 70) + "..." : info.sideEffects;
         const hasLongText = info.description.length > 100 || info.sideEffects.length > 70;
 
-        const remainingDays = getDaysRemaining(med);
-        const isExpired = remainingDays <= 0;
-
-        let durationBadge = '';
-        if (med.duration === 'life') {
-          durationBadge = '<span class="bg-indigo-100 text-indigo-900 font-extrabold px-3 py-1 rounded-lg text-xs flex items-center gap-1"><i class="fa-solid fa-infinity"></i> Entire Life</span>';
-        } else if (isExpired) {
-          durationBadge = '<span class="bg-red-100 text-red-800 font-extrabold px-3 py-1 rounded-lg text-xs flex items-center gap-1"><i class="fa-solid fa-hourglass-end"></i> Course Completed</span>';
-        } else {
-          durationBadge = '<span class="bg-amber-100 text-amber-900 font-extrabold px-3 py-1 rounded-lg text-xs flex items-center gap-1"><i class="fa-solid fa-calendar"></i> ' + remainingDays + ' Day(s) Left</span>';
-        }
-
-        const cardBg = isExpired ? 'bg-gray-100 border-gray-300 opacity-85' : (med.takenToday ? 'bg-green-50 border-green-400' : 'bg-white border-blue-200');
-        const titleStyle = (med.takenToday || isExpired) ? 'line-through text-gray-500' : 'text-blue-900';
+        const cardBg = med.takenToday ? 'bg-green-50 border-green-400' : 'bg-white border-blue-200';
+        const titleStyle = med.takenToday ? 'line-through text-gray-500' : 'text-blue-900';
         const takenBtnStyle = med.takenToday ? 'bg-green-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-700';
+
+        const formattedTimesList = (med.times && med.times.length > 0 ? med.times : [med.time || '08:00']).map(formatTime).join(', ');
+        const durationText = getDurationBadgeText(med);
 
         let html = '<div class="p-5 rounded-2xl border-3 ' + cardBg + ' shadow-md transition">';
         html += '<div class="flex flex-wrap justify-between items-start gap-3">';
         html += '<div><div class="flex items-center gap-2 flex-wrap">';
         html += '<h3 class="text-2xl font-black ' + titleStyle + '">' + med.name + '</h3>';
         html += '<span class="bg-blue-100 text-blue-800 font-extrabold px-3 py-1 rounded-lg text-sm">' + med.dosage + '</span>';
-        html += durationBadge;
+        html += '<span class="bg-indigo-100 text-indigo-900 font-extrabold px-3 py-1 rounded-lg text-xs flex items-center gap-1"><i class="fa-solid fa-infinity text-indigo-600"></i> ' + durationText + '</span>';
         html += '</div>';
-        html += '<p class="text-base text-gray-700 mt-2"><i class="fa-regular fa-clock text-blue-600 font-bold"></i> <b>' + formatTime(med.time) + '</b> | <i class="fa-solid fa-utensils text-blue-600 font-bold"></i> <b>' + med.food + '</b> | <i class="fa-solid fa-repeat text-blue-600 font-bold"></i> ' + med.frequency + 'x Daily</p>';
+        html += '<p class="text-base text-gray-700 mt-2"><i class="fa-regular fa-clock text-blue-600 font-bold"></i> <b>' + formattedTimesList + '</b> | <i class="fa-solid fa-utensils text-blue-600 font-bold"></i> <b>' + med.food + '</b> | <i class="fa-solid fa-repeat text-blue-600 font-bold"></i> ' + med.frequency + 'x Daily</p>';
         html += '</div>';
 
         html += '<div class="flex items-center gap-2 flex-wrap">';
         html += '<a href="' + buyUrl + '" target="_blank" rel="noopener noreferrer" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm flex items-center gap-1 shadow"><i class="fa-solid fa-cart-shopping"></i> Buy Now</a>';
-        html += '<button type="button" onclick="speakMedicineInfo(\'' + med.name + '\', \'' + med.dosage + '\', \'' + med.time + '\', \'' + med.food + '\')" class="p-2.5 bg-blue-100 text-blue-800 rounded-xl hover:bg-blue-200 text-base shadow"><i class="fa-solid fa-volume-high"></i></button>';
-        
-        if (!isExpired) {
-          html += '<button type="button" onclick="toggleTaken(' + med.id + ')" class="px-4 py-2.5 rounded-xl font-extrabold text-sm ' + takenBtnStyle + ' shadow">' + (med.takenToday ? '<i class="fa-solid fa-check"></i> Taken' : 'Mark Taken') + '</button>';
-        } else {
-          html += '<span class="px-3 py-2 bg-gray-200 text-gray-700 rounded-xl font-bold text-xs">Ended</span>';
-        }
-        
+        html += '<button type="button" onclick="speakMedicineInfo(\'' + med.name + '\', \'' + med.dosage + '\', \'' + formattedTimesList + '\', \'' + med.food + '\')" class="p-2.5 bg-blue-100 text-blue-800 rounded-xl hover:bg-blue-200 text-base shadow"><i class="fa-solid fa-volume-high"></i></button>';
+        html += '<button type="button" onclick="toggleTaken(' + med.id + ')" class="px-4 py-2.5 rounded-xl font-extrabold text-sm ' + takenBtnStyle + ' shadow">' + (med.takenToday ? '<i class="fa-solid fa-check"></i> Taken' : 'Mark Taken') + '</button>';
         html += '<button type="button" onclick="deleteMedicine(' + med.id + ')" class="p-2.5 text-red-500 hover:text-red-700 text-base"><i class="fa-solid fa-trash"></i></button>';
         html += '</div></div>';
 
@@ -889,6 +889,21 @@
       return formattedHour + ':' + parts[1] + ' ' + ampm;
     }
 
+    function isMedActiveForToday(med) {
+      if (med.duration === 'entire_life') return true;
+      const days = parseInt(med.duration, 10);
+      if (!days || !med.startDate) return true;
+
+      const start = new Date(med.startDate);
+      const today = new Date();
+      start.setHours(0,0,0,0);
+      today.setHours(0,0,0,0);
+
+      const diffTime = today - start;
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays >= 0 && diffDays < days;
+    }
+
     function checkAlarmSchedule() {
       const now = new Date();
       const currentHours = String(now.getHours()).padStart(2, '0');
@@ -896,10 +911,11 @@
       const currentTimeStr = currentHours + ':' + currentMinutes;
 
       medicines.forEach(function(med) {
-        const remainingDays = getDaysRemaining(med);
-        // Only trigger alarm if course hasn't expired and wasn't taken today
-        if (remainingDays > 0 && med.time === currentTimeStr && !med.takenToday) {
-          triggerAlarm(med);
+        if (isMedActiveForToday(med) && !med.takenToday) {
+          const times = med.times && med.times.length > 0 ? med.times : [med.time];
+          if (times.includes(currentTimeStr)) {
+            triggerAlarm(med);
+          }
         }
       });
     }
@@ -972,8 +988,8 @@
       }
     }
 
-    function speakMedicineInfo(name, dosage, time, food) {
-      speakText("Medicine name: " + name + ". Dosage: " + dosage + ". Time: " + formatTime(time) + ". Take " + food + ".");
+    function speakMedicineInfo(name, dosage, times, food) {
+      speakText("Medicine name: " + name + ". Daily Dose: " + dosage + ". Scheduled times: " + times + ". Take " + food + ".");
     }
 
     function toggleContrast() {
