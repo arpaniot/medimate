@@ -801,7 +801,22 @@
       kbContainer.innerHTML = keys.map(function(key) {
         const item = localDrugDatabase[key];
         const buyUrl = generatePurchaseUrl(key);
-        return '<div class="p-4 bg-blue-50/70 rounded-2xl border border-blue-200 flex flex-wrap justify-between items-start gap-2"><div class="space-y-1 max-w-lg"><h4 class="font-extrabold text-blue-950 capitalize text-lg flex items-center gap-2"><span>' + key + '</span><span class="text-xs bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded-md">Verified</span></h4><p class="text-sm text-indigo-900 font-bold"><b>Treats:</b> ' + item.treats + '</p><p class="text-sm text-gray-800"><b>Action:</b> ' + item.description + '</p><p class="text-sm text-red-600 font-medium"><b>Side Effects:</b> ' + item.sideEffects + '</p></div><a href="' + buyUrl + '" target="_blank" rel="noopener noreferrer" class="mt-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 shadow"><i class="fa-solid fa-bag-shopping"></i> Buy Now</a></div>';
+        return '<div class="p-4 bg-blue-50/70 rounded-2xl border border-blue-200 flex flex-col gap-3">' +
+                 '<div class="space-y-1">' +
+                   '<h4 class="font-extrabold text-blue-950 capitalize text-lg flex items-center gap-2">' +
+                     '<span>' + key + '</span>' +
+                     '<span class="text-xs bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded-md">Verified</span>' +
+                   '</h4>' +
+                   '<p class="text-sm text-indigo-900 font-bold"><b>Treats:</b> ' + item.treats + '</p>' +
+                   '<p class="text-sm text-gray-800"><b>Action:</b> ' + item.description + '</p>' +
+                   '<p class="text-sm text-red-600 font-medium"><b>Side Effects:</b> ' + item.sideEffects + '</p>' +
+                 '</div>' +
+                 '<div class="pt-2 border-t border-blue-200/60 flex items-center justify-start">' +
+                   '<a href="' + buyUrl + '" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow transition transform active:scale-95">' +
+                     '<i class="fa-solid fa-bag-shopping"></i> Buy Now' +
+                   '</a>' +
+                 '</div>' +
+               '</div>';
       }).join('');
     }
 
